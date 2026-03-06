@@ -1,0 +1,17 @@
+openai
+watchdog
+gitpython
+tree_sitter
+networkx
+streamlit
+pytest
+langgraph
+llama-index
+chromadb
+python-dotenv
+pdfplumber
+requests
+fastapi
+uvicorn
+python-multipart
+aiofiles
