@@ -1,5 +1,4 @@
 import json
-from core.groq_client import chat_json
 from core.models import AnalysisResult, FunctionInfo, DriftItem, SafetyIssue
 
 REVIEW_SYSTEM = """You are a senior engineering reviewer summarizing a code analysis.
@@ -15,15 +14,26 @@ class ReviewerAgent:
         drifts    = [DriftItem(**d)    for d in state.get("drifts", [])]
         safety    = [SafetyIssue(**s)  for s in state.get("safety_issues", [])]
 
-        prompt = json.dumps({
-            "function_count": len(functions),
-            "undocumented": sum(1 for f in functions if not f.has_doc),
-            "drift_count": len(drifts),
-            "safety_count": len(safety),
-            "drifts": [d.model_dump() for d in drifts[:5]],
-        })
-        raw  = chat_json([{"role": "user", "content": prompt}], system=REVIEW_SYSTEM)
-        meta = json.loads(raw)
+        try:
+            from core.groq_client import chat_json
+            prompt = json.dumps({
+                "function_count": len(functions),
+                "undocumented": sum(1 for f in functions if not f.has_doc),
+                "drift_count": len(drifts),
+                "safety_count": len(safety),
+                "drifts": [d.model_dump() for d in drifts[:5]],
+            })
+            full_prompt = f"{REVIEW_SYSTEM}\n\n{prompt}"
+            raw  = chat_json([{"role": "user", "content": full_prompt}])
+            meta = json.loads(raw)
+        except Exception as e:
+            print(f"[ReviewerAgent] Groq API unavailable ({e}), using default metadata")
+            meta = {
+                "summary": f"Found {len(functions)} functions, {len(drifts)} drifts, {len(safety)} safety issues.",
+                "doc_vs_code_summary": "Unable to analyze documentation coverage due to API unavailability.",
+                "drift_score": "Unknown",
+                "doc_coverage": 0
+            }
 
         import os
         code_files = state.get("code_files", {})

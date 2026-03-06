@@ -1,5 +1,4 @@
 import json
-from core.groq_client import chat_json
 from core.models import SafetyIssue
 
 SAFETY_SYSTEM = """You are a code safety auditor.
@@ -12,7 +11,14 @@ class SafetyAgent:
     def run(self, code_files: dict) -> list[SafetyIssue]:
         if not code_files:
             return []
-        snippet = "\n\n".join(f"=== {k} ===\n{v[:1000]}" for k, v in list(code_files.items())[:6])
-        raw = chat_json([{"role": "user", "content": snippet}], system=SAFETY_SYSTEM)
-        data = json.loads(raw)
-        return [SafetyIssue(**i) for i in data.get("issues", [])]
+
+        try:
+            from core.groq_client import chat_json
+            snippet = "\n\n".join(f"=== {k} ===\n{v[:1000]}" for k, v in list(code_files.items())[:6])
+            full_prompt = f"{SAFETY_SYSTEM}\n\n{snippet}"
+            raw = chat_json([{"role": "user", "content": full_prompt}])
+            data = json.loads(raw)
+            return [SafetyIssue(**i) for i in data.get("issues", [])]
+        except Exception as e:
+            print(f"[SafetyAgent] Groq API unavailable ({e}), returning empty safety issues")
+            return []

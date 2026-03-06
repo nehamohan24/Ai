@@ -1,10 +1,10 @@
+# Core dependencies
 openai
 watchdog
 gitpython
 tree_sitter
 networkx
 streamlit
-pytest
 langgraph
 llama-index
 chromadb
@@ -15,3 +15,16 @@ fastapi
 uvicorn
 python-multipart
 aiofiles
+
+# Testing dependencies
+pytest>=7.0
+pytest-cov>=4.0
+pytest-asyncio>=0.20.0
+pytest-timeout>=2.1.0
+httpx>=0.23.0
+
+# Code quality tools
+flake8>=5.0
+pylint>=2.15
+black>=22.0
+isort>=5.11

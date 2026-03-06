@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { apiFetch, uploadFiles } from "./api/client";
 
 const ELECTRIC = "#6C63FF";
 const CYAN = "#00D4FF";
@@ -8,14 +9,6 @@ const YELLOW = "#FFD60A";
 const BG = "#0A0E1A";
 const CARD = "#111827";
 const BORDER = "#1E2A3A";
-
-const API = "http://localhost:8000/api";
-
-async function apiFetch(path, opts = {}) {
-  const res = await fetch(`${API}${path}`, opts);
-  if (!res.ok) throw new Error(`API error ${res.status}`);
-  return res.json();
-}
 
 // ── UI primitives ──────────────────────────────────────────────
 const Card = ({ children, style = {} }) => (
@@ -110,7 +103,7 @@ function DropZone({ label, icon, color, acceptLabel, category, files, onFiles, o
       <input ref={zipRef} type="file" accept=".zip" style={{ display: "none" }}
         onChange={e => handle(e.target.files)} />
       {files.length > 0 && (
-        <div style={{ marginTop: 10, maxHeight: 140, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ marginTop: 10, maxHeight: 140, overflow: "hidden", display: "flex", flexDirection: "column", gap: 4 }}>
           {files.map((f, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, background: CARD, borderRadius: 6, padding: "5px 10px" }}>
               <span style={{ fontSize: 11, fontFamily: "monospace", color: "#CBD5E1", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
@@ -136,8 +129,17 @@ function UploadScreen({ onAnalyze, error, loading }) {
   const ready = total > 0 && !loading;
 
   return (
-    <div style={{ minHeight: "100vh", background: BG, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, fontFamily: "'Segoe UI', sans-serif" }}>
-      <div style={{ marginBottom: 32, textAlign: "center" }}>
+<div style={{
+  height: "100vh",
+  overflow: "hidden",
+  background: BG,
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 32,
+  fontFamily: "'Segoe UI', sans-serif"
+}}>      <div style={{ marginBottom: 32, textAlign: "center" }}>
         <div style={{ fontSize: 44, marginBottom: 10 }}>⬡</div>
         <div style={{ fontSize: 22, fontWeight: 800, color: "#fff", marginBottom: 6 }}>AI Documentation Command Center</div>
         <div style={{ fontSize: 13, color: "#6B7280" }}>
@@ -222,8 +224,13 @@ function AnalysisScreen({ codeCount, docCount }) {
     }
   }, [step]);
   return (
-    <div style={{ minHeight: "100vh", background: BG, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, fontFamily: "'Segoe UI', sans-serif" }}>
-      <div style={{ fontSize: 40, marginBottom: 16 }}>🤖</div>
+<div style={{
+  height: "100vh",
+  overflow: "hidden",
+  background: BG,
+  fontFamily: "'Segoe UI', sans-serif",
+  color: "#E2E8F0"
+}}>      <div style={{ fontSize: 40, marginBottom: 16 }}>🤖</div>
       <div style={{ fontSize: 18, fontWeight: 800, color: "#fff", marginBottom: 4 }}>Running multi-agent pipeline…</div>
       <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 32 }}>LangGraph · Groq (llama3-70b) · ChromaDB · NetworkX</div>
       <div style={{ width: "100%", maxWidth: 500, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -321,7 +328,7 @@ function Dashboard({ data, onReset }) {
       </div>
 
       {/* Nav */}
-      <div style={{ background: "#0D1220", borderBottom: `1px solid ${BORDER}`, padding: "0 24px", display: "flex", overflowX: "auto" }}>
+      <div style={{ background: "#0D1220", borderBottom: `1px solid ${BORDER}`, padding: "0 24px", display: "flex", overflow: "hidden" }}>
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{
             background: "none", border: "none", color: tab === t.id ? ELECTRIC : "#6B7280",
@@ -486,7 +493,7 @@ function Dashboard({ data, onReset }) {
               </div>
             </Card>
             <Card style={{ minHeight: 360, display: "flex", flexDirection: "column" }}>
-              <div style={{ flex: 1, overflowY: "auto", maxHeight: 380, marginBottom: 16 }}>
+              <div style={{ flex: 1, overflow: "hidden", maxHeight: 380, marginBottom: 16 }}>
                 {chat.length === 0 && <div style={{ color: "#374151", fontSize: 12, textAlign: "center", marginTop: 40 }}>Ask anything — answers come from your backend via ChromaDB RAG + Groq</div>}
                 {chat.map((m, i) => (
                   <div key={i} style={{ marginBottom: 14, display: "flex", gap: 10 }}>
@@ -538,12 +545,12 @@ function Dashboard({ data, onReset }) {
                 {test_stubs.length === 0
                   ? <div style={{ color: "#4B5563", fontSize: 12 }}>No test stubs generated.</div>
                   : test_stubs.map((stub, i) => (
-                    <pre key={i} style={{ background: "#0A0E1A", borderRadius: 8, padding: 12, fontSize: 11, color: "#CBD5E1", fontFamily: "monospace", marginBottom: 10, overflowX: "auto" }}>{stub}</pre>
+                    <pre key={i} style={{ background: "#0A0E1A", borderRadius: 8, padding: 12, fontSize: 11, color: "#CBD5E1", fontFamily: "monospace", marginBottom: 10, overflow: "hidden" }}>{stub}</pre>
                   ))}
               </Card>
               <Card>
                 <SectionTitle icon="ƒ" title="Function Inventory" />
-                <div style={{ maxHeight: 320, overflowY: "auto" }}>
+                <div style={{ maxHeight: 320, overflow: "hidden" }}>
                   {functions.map((f, i) => (
                     <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "7px 10px", background: "#0A0E1A", borderRadius: 6, marginBottom: 6 }}>
                       <div>
@@ -629,11 +636,9 @@ export default function App() {
     setCounts({ code: codeFiles.length, doc: docFiles.length });
     setStage("analyzing");
 
-    const form = new FormData();
-    [...codeFiles, ...docFiles].forEach(f => form.append("files", f.file, f.name));
-
     try {
-      const data = await apiFetch("/analyze", { method: "POST", body: form });
+      const filesToUpload = [...codeFiles, ...docFiles].map(f => f.file);
+      const data = await uploadFiles(filesToUpload);
       setAnalysisData(data);
       setStage("dashboard");
     } catch (e) {

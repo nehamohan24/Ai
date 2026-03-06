@@ -35,18 +35,32 @@ def parse_python_file(filepath: str) -> list[FunctionInfo]:
 def parse_repo(repo_path: str) -> list[FunctionInfo]:
     """Walk an entire repo directory and parse all Python files."""
     all_functions = []
-    for root, _, files in os.walk(repo_path):
+    py_files_found = []
+    all_files = []
+    
+    for root, dirs, files in os.walk(repo_path):
         # Skip hidden dirs, venv, __pycache__
         if any(skip in root for skip in [".git", "__pycache__", "venv", ".venv", "node_modules"]):
             continue
         for fname in files:
+            full_path = os.path.join(root, fname)
+            all_files.append(fname)
             if fname.endswith(".py"):
-                fpath = os.path.join(root, fname)
-                all_functions.extend(parse_python_file(fpath))
+                py_files_found.append(full_path)
+                funcs = parse_python_file(full_path)
+                all_functions.extend(funcs)
+    
+    print(f"[CodeParser] Total files in repo: {len(all_files)}")
+    if all_files:
+        print(f"[CodeParser] File types: {sorted(set(f.split('.')[-1] if '.' in f else 'no-ext' for f in all_files))}")
+    print(f"[CodeParser] Found {len(py_files_found)} Python files, {len(all_functions)} functions")
+    for f in py_files_found[:5]:  # Show first 5
+        print(f"[CodeParser]   - {f}")
+    
     return all_functions
 
 
-def get_file_contents(repo_path: str, extensions: tuple = (".py",)) -> dict[str, str]:
+def get_file_contents(repo_path: str, extensions: tuple = (".py", ".js", ".ts", ".java", ".go", ".rb", ".php", ".cpp", ".c", ".h")) -> dict[str, str]:
     """Return {filepath: content} for all matching files."""
     contents = {}
     for root, _, files in os.walk(repo_path):

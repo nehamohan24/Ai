@@ -1,5 +1,4 @@
 from rag.vector_store import query_similar
-from core.groq_client import chat
 
 RAG_SYSTEM = """You are an AI assistant for a code documentation system.
 Answer questions about the codebase using the provided context.
@@ -11,11 +10,22 @@ def answer_query(question: str, history: list[dict] = None) -> dict:
     context = "\n\n".join(f"[{c['source']}]\n{c['content']}" for c in chunks)
     sources = list({c["source"] for c in chunks})
 
-    messages = history or []
-    messages = messages + [{
-        "role": "user",
-        "content": f"Context:\n{context}\n\nQuestion: {question}"
-    }]
+    try:
+        from core.groq_client import chat
+        
+        # Build a single prompt with everything embedded (no message list complexity)
+        full_prompt = f"""{RAG_SYSTEM}
 
-    answer = chat(messages, system=RAG_SYSTEM)
-    return {"answer": answer, "sources": sources}
+Context from codebase:
+{context}
+
+Question: {question}"""
+        
+        # Pass as a single user message only, no history
+        answer = chat([{"role": "user", "content": full_prompt}])
+        return {"answer": answer, "sources": sources}
+    except Exception as e:
+        return {
+            "answer": f"Unable to generate answer due to API unavailability: {str(e)[:100]}...",
+            "sources": sources
+        }
