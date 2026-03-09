@@ -67,6 +67,11 @@ async def analyze_repo(
         all_files = {**state.get("code_files", {}), **state.get("doc_files", {})}
         index_documents(all_files)
 
+        # Update global graph for /graph endpoint
+        from api.routes.graph import _last_graph
+        _last_graph.clear()
+        _last_graph.update(state.get("knowledge_graph", {}))
+
         return {
             "result": state.get("result", {}),
             "knowledge_graph": state.get("knowledge_graph", {}),

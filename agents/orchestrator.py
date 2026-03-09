@@ -24,6 +24,8 @@ class PipelineState(TypedDict):
     code_files: dict          # {filepath: content}
     doc_files: dict           # {filepath: content}
     functions: list           # FunctionInfo list
+    classes: list             # Class list
+    imports: list             # Import list
     drifts: list              # DriftItem list
     safety_issues: list       # SafetyIssue list
     test_stubs: list          # generated test strings
@@ -36,16 +38,20 @@ class PipelineState(TypedDict):
 def run_code_agent(state: PipelineState) -> PipelineState:
     agent = CodeAgent()
     functions, code_files = agent.run(state["repo_path"])
+    print(f"[Orchestrator] CodeAgent found {len(functions)} functions in {len(code_files)} files")
     return {
         **state,
         "functions": [f.model_dump() for f in functions],
         "code_files": code_files,
+        "classes": [],
+        "imports": [],
         "audit_log": [{"agent": "CodeAgent", "action": f"Parsed {len(functions)} functions", "decision": "Done"}],
     }
 
 def run_doc_agent(state: PipelineState) -> PipelineState:
     agent = DocAgent()
     doc_files = agent.run(state["repo_path"])
+    print(f"[Orchestrator] DocAgent found {len(doc_files)} doc files")
     return {
         **state,
         "doc_files": doc_files,
@@ -63,7 +69,7 @@ def run_sync_agent(state: PipelineState) -> PipelineState:
 
 def run_graph_agent(state: PipelineState) -> PipelineState:
     agent = GraphAgent()
-    kg = agent.run(state["code_files"], state["functions"])
+    kg = agent.run(state["code_files"], state["functions"], state["doc_files"])
     return {
         **state,
         "knowledge_graph": kg.to_dict(),

@@ -17,7 +17,9 @@ class CodeAgent:
         
         print(f"[CodeAgent] Total files in repo: {len(all_files)}")
         
-        functions = parse_repo(repo_path)
+        parsed = parse_repo(repo_path)
+        functions = parsed["functions"]
+        # For now, just return functions and code_files, but we can extend later
         code_files = get_file_contents(repo_path, extensions=(".py", ".js", ".ts"))
-        print(f"[CodeAgent] Found {len(functions)} functions in {len(code_files)} code files")
+        print(f"[CodeAgent] Found {len(functions)} functions, {len(parsed['classes'])} classes, {len(parsed['imports'])} imports in {len(code_files)} code files")
         return functions, code_files
